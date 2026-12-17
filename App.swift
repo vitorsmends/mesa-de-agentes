@@ -264,6 +264,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         let controller = NSViewController()
         let panel = NSView()
         panel.appearance = NSAppearance(named: .aqua)
+        panel.wantsLayer = true
+        panel.layer?.backgroundColor = NSColor(srgbRed: 0.97, green: 0.96, blue: 0.99, alpha: 1).cgColor
         controller.view = panel
 
         pdfView.autoScales = true
@@ -299,7 +301,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             pdfView.bottomAnchor.constraint(equalTo: panel.bottomAnchor),
         ])
         let pane = NSSplitViewItem(viewController: controller)
-        pane.minimumThickness = 260
+        pane.minimumThickness = 285
+        pane.preferredThicknessFraction = 0.34
         pane.canCollapse = true
         return pane
     }
@@ -343,7 +346,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         }
         workspace.view.layoutSubtreeIfNeeded()
         let width = workspace.splitView.bounds.width
-        workspace.splitView.setPosition(width - max(270, width * 0.34), ofDividerAt: 0)
+        workspace.splitView.setPosition(width - max(285, width * 0.34), ofDividerAt: 0)
         workspace.view.layoutSubtreeIfNeeded()
         revealPage(oldPage, in: document)
     }
