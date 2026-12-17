@@ -26,7 +26,8 @@ install_cli() {
 stage 1 "Verificando e instalando o Codex…"
 install_cli codex https://chatgpt.com/codex/install.sh /bin/sh
 stage 2 "Verificando e instalando o Antigravity…"
-install_cli agy https://antigravity.google/cli/install.sh /bin/bash --skip-path --skip-aliases
+mkdir -p "$HOME/.local/bin"
+install_cli agy https://antigravity.google/cli/install.sh /bin/bash --dir "$HOME/.local/bin"
 
 stage 3 "Copiando a Mesa de Agentes para Aplicativos…"
 mkdir -p "$HOME/Applications" "$HOME/Desktop"
