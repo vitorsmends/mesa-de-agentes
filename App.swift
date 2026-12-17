@@ -12,8 +12,11 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     private var page: URL!
     private var documentURL: URL?
     private var documentVersion: Data?
-    private var preview: NSWindow?
-    private var pdfView: PDFView?
+    private let workspace = NSSplitViewController()
+    private let pdfView = PDFView()
+    private let pdfTitle = NSTextField(labelWithString: "PDF")
+    private var pdfPane: NSSplitViewItem?
+    private var displayedPDF: URL?
     private var pdfURL: URL?
     private lazy var buildFolder = files.temporaryDirectory.appendingPathComponent("mesa-latex-" + UUID().uuidString)
     private var jobs: [String: Process] = [:]
@@ -35,7 +38,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
                           backing: .buffered, defer: false)
         window.title = "Mesa de Agentes"
         window.minSize = NSSize(width: 660, height: 520)
-        window.contentView = web
+        configureWorkspace()
         window.center()
         window.makeKeyAndOrderFront(nil)
 
@@ -176,8 +179,9 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             } else {
                 args = ["app-server", "--listen", "stdio://"]
                 let method = action == "usage" ? "account/rateLimits/read" : "model/list"
+                let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
                 input = """
-                {"id":1,"method":"initialize","params":{"clientInfo":{"name":"mesa_de_agentes","title":"Mesa de Agentes","version":"1.0.0"}}}
+                {"id":1,"method":"initialize","params":{"clientInfo":{"name":"mesa_de_agentes","title":"Mesa de Agentes","version":"\(version)"}}}
                 {"method":"initialized"}
                 {"id":2,"method":"\(method)","params":{}}
 
@@ -201,7 +205,12 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
                 documentStatus("Este editor abre arquivos LaTeX em UTF-8.")
                 return
             }
-            if documentURL != url { pdfURL = nil }
+            if documentURL != url {
+                pdfURL = nil
+                displayedPDF = nil
+                pdfView.document = nil
+                pdfTitle.stringValue = "Compile para visualizar o PDF"
+            }
             documentURL = url
             documentVersion = bytes
             emit(["kind": "texOpened", "name": url.lastPathComponent, "path": url.path,
@@ -240,29 +249,90 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         } catch { documentStatus(error.localizedDescription) }
     }
 
+    private func configureWorkspace() {
+        workspace.splitView.isVertical = true
+        workspace.splitView.dividerStyle = .thin
+        let main = NSViewController()
+        main.view = web
+        let item = NSSplitViewItem(viewController: main)
+        item.minimumThickness = 540
+        workspace.addSplitViewItem(item)
+        window.contentViewController = workspace
+    }
+
+    private func makePDFPane() -> NSSplitViewItem {
+        let controller = NSViewController()
+        let panel = NSView()
+        controller.view = panel
+
+        pdfView.autoScales = true
+        pdfView.displayMode = .singlePageContinuous
+        pdfView.translatesAutoresizingMaskIntoConstraints = false
+        pdfTitle.lineBreakMode = .byTruncatingMiddle
+        pdfTitle.font = .systemFont(ofSize: 12, weight: .semibold)
+        pdfTitle.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let close = NSButton(title: "Ocultar", target: self, action: #selector(hidePDF))
+        close.bezelStyle = .rounded
+        let header = NSStackView(views: [pdfTitle, close])
+        header.orientation = .horizontal
+        header.distribution = .fill
+        header.spacing = 8
+        header.translatesAutoresizingMaskIntoConstraints = false
+        panel.addSubview(header)
+        panel.addSubview(pdfView)
+        NSLayoutConstraint.activate([
+            header.topAnchor.constraint(equalTo: panel.topAnchor, constant: 7),
+            header.leadingAnchor.constraint(equalTo: panel.leadingAnchor, constant: 10),
+            header.trailingAnchor.constraint(equalTo: panel.trailingAnchor, constant: -8),
+            pdfView.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 6),
+            pdfView.leadingAnchor.constraint(equalTo: panel.leadingAnchor),
+            pdfView.trailingAnchor.constraint(equalTo: panel.trailingAnchor),
+            pdfView.bottomAnchor.constraint(equalTo: panel.bottomAnchor),
+        ])
+        let pane = NSSplitViewItem(viewController: controller)
+        pane.minimumThickness = 260
+        pane.canCollapse = true
+        return pane
+    }
+
+    @objc private func hidePDF() {
+        pdfPane?.isCollapsed = true
+        window.minSize = NSSize(width: 660, height: 520)
+    }
+
     private func showPDF(_ url: URL) {
-        guard let document = PDFDocument(url: url) else {
+        guard let document = PDFDocument(url: url), document.pageCount > 0 else {
             documentStatus("PDF indisponível. Compile o documento primeiro.")
             return
         }
-        if preview == nil {
-            let bounds = window.screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1400, height: 800)
-            let right = min(max(bounds.width * 0.35, 355), 570)
-            let left = max(bounds.width - right, window.minSize.width)
-            window.setFrame(NSRect(x: bounds.minX, y: bounds.minY, width: left, height: bounds.height), display: true)
-            preview = NSWindow(contentRect: NSRect(x: bounds.maxX - right, y: bounds.minY, width: right, height: bounds.height),
-                               styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-            preview?.isReleasedWhenClosed = false
-            pdfView = PDFView()
-            pdfView?.autoScales = true
-            pdfView?.displayMode = .singlePageContinuous
-            preview?.contentView = pdfView
+        let oldPage = displayedPDF == url
+            ? (pdfView.currentPage.flatMap { pdfView.document?.index(for: $0) } ?? 0)
+            : 0
+        displayedPDF = url
+        pdfView.document = document
+        if let page = document.page(at: min(oldPage, document.pageCount - 1)) { pdfView.go(to: page) }
+        pdfTitle.stringValue = url.lastPathComponent
+
+        // Recompilation updates the existing pane without resizing it.
+        if let pdfPane, !pdfPane.isCollapsed { return }
+        let bounds = window.screen?.visibleFrame ?? window.frame
+        window.minSize = NSSize(width: 825, height: 520)
+        if window.frame.width < min(1230, bounds.width) {
+            var frame = window.frame
+            frame.size.width = min(1230, bounds.width)
+            frame.origin.x = max(bounds.minX, min(frame.minX, bounds.maxX - frame.width))
+            window.setFrame(frame, display: true)
         }
-        let oldPage = pdfView?.currentPage.flatMap { pdfView?.document?.index(for: $0) } ?? 0
-        pdfView?.document = document
-        if let page = document.page(at: min(oldPage, document.pageCount - 1)) { pdfView?.go(to: page) }
-        preview?.title = url.lastPathComponent
-        preview?.orderFront(nil)
+        if let pdfPane {
+            pdfPane.isCollapsed = false
+        } else {
+            let pane = makePDFPane()
+            workspace.addSplitViewItem(pane)
+            pdfPane = pane
+        }
+        workspace.view.layoutSubtreeIfNeeded()
+        let width = workspace.splitView.bounds.width
+        workspace.splitView.setPosition(width - max(270, width * 0.34), ofDividerAt: 0)
     }
 
     private func start(id: String, binary: URL, args: [String], input: String?, directory: URL, rpc: Bool, timeout: Bool, pdf: URL? = nil) {

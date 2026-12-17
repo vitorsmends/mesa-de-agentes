@@ -14,7 +14,7 @@ Para recompilar no macOS com as Command Line Tools instaladas, execute `./build.
 
 ## Editor LaTeX
 
-Abra **Editor LaTeX** e selecione o arquivo principal do projeto. O editor fica ao lado do chat. **Compilar** salva o fonte, roda `latexmk` na pasta do documento e abre uma janela de PDF ao lado. Após uma compilação bem-sucedida, a janela é atualizada e volta à página anterior quando ela ainda existe. A interface oferece o log da compilação e protege o arquivo contra sobrescrita se o agente o editar no disco enquanto ele estiver aberto no editor. Use **Recarregar** para carregar a versão alterada.
+Abra **Editor LaTeX** e selecione o arquivo principal do projeto. O editor fica ao lado do chat. **Compilar** salva o fonte, roda `latexmk` na pasta do documento e mostra o PDF em um painel redimensionável dentro da mesma janela do chat e do editor. Após uma compilação bem-sucedida, o painel é atualizado e mantém a página aberta quando ela ainda existe. Use **Ocultar** para fechar o painel e **Ver PDF** para abri-lo novamente. A interface oferece o log da compilação e protege o arquivo contra sobrescrita se o agente o editar no disco enquanto ele estiver aberto no editor. Use **Recarregar** para carregar a versão alterada.
 
 A compilação requer `latexmk` e pdfLaTeX. Projetos LaTeX com bibliografia e arquivos incluídos devem ser abertos pelo arquivo principal. A compilação usa `-no-shell-escape`.
 
