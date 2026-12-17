@@ -61,3 +61,15 @@ body.editing { grid-template-columns: 160px minmax(255px, 1fr) minmax(260px, 1.1
 #texStatus, #editor details { margin: 8px; font-size: 12px; overflow-wrap: anywhere; }
 #texLog { max-height: 145px; overflow: auto; }
 @media (max-width: 840px) { body.editing { grid-template-columns: minmax(270px, 1fr) minmax(270px, 1fr); } body.editing aside { display: none; } }
+.workspaceButtons { display: flex; flex-wrap: wrap; gap: 5px; justify-content: end; }
+body.compact, body.editing.compact { display: block; background: #fcfbff; }
+body.compact aside, body.compact main, body.editing.compact #editor { display: none; }
+#monitor:not([hidden]) { display: flex; flex-direction: column; gap: 8px; height: 100vh; padding: 13px 14px; }
+.monitorHeader { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+.monitorHeader h2 { font-size: 16px; }
+#monitorStatus, #activity time { color: #625975; font-size: 11px; }
+#activity { list-style: none; padding: 0; margin: 0; overflow: auto; }
+#activity li { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px solid #eee9f6; font-size: 12px; overflow-wrap: anywhere; }
+#activity time { flex: none; font-variant-numeric: tabular-nums; }
+#monitorResponse { flex: 1; min-height: 0; overflow: auto; font-size: 12px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.monitorFooter button, .monitorHeader button { padding: .35rem .65rem; font-size: 12px; }

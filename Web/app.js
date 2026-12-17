@@ -10,6 +10,75 @@ let active = null;
 let installed = {};
 const jobs = new Map();
 const models = { codex: [], agy: [] };
+let monitor = null;
+let compact = false;
+
+function isAppTask(prompt) {
+  const text = prompt.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  if (/\b(nao|nunca|sem)\s+(?:abrir|abr[aie]|acess[aer]|us[ea]r?|cliqu[eai])\b/.test(text)) return false;
+  const interfaceAction = /\b(acesse|acessa|acessar|abra|abre|abrir|use|usar|navegue|navegar|clique|clicar|entre|entrar|va|visite|preencha|pesquise|interaja|interagir|open|access|click|browse|navigate|visit)\b/;
+  const app = /\b(safari|chrome|firefox|edge|brave|browser|navegador|finder|mail|outlook|slack|whatsapp|overleaf|excel|word|pages|keynote|aplicativo|app|programa|interface grafica)\b|https?:\/\//;
+  return interfaceAction.test(text) && app.test(text);
+}
+
+function setMonitor(job, force = false) {
+  if (monitor === job || !job) return;
+  monitor = job;
+  if (force || !compact) bridge("compact", { enabled: true });
+  renderMonitor();
+}
+
+function renderMonitor() {
+  $("monitorStatus").textContent = monitor
+    ? names[monitor.tool] + " · " + (monitor.done ? "Execução encerrada" : "Em execução")
+    : "Nenhuma execução em andamento";
+  $("activity").replaceChildren(...(monitor?.activity || []).slice(-6).map((event) => {
+    const row = document.createElement("li");
+    const time = document.createElement("time");
+    time.textContent = event.time;
+    row.append(time, document.createTextNode(event.text));
+    return row;
+  }));
+  $("monitorResponse").textContent = monitor?.output || (monitor?.done ? monitor.response.text : "");
+  $("monitorStop").hidden = !monitor || monitor.done;
+}
+
+function addActivity(job, text) {
+  job.activity.push({ text, time: new Date().toLocaleTimeString("pt-BR") });
+  if (job.activity.length > 30) job.activity.shift();
+  if (monitor === job) renderMonitor();
+}
+
+function recordAction(job, event) {
+  const item = event.item;
+  const step = event.step_update;
+  let phase;
+  let label;
+  let interfaceTool;
+  if (item && ["item.started", "item.completed"].includes(event.type)) {
+    phase = event.type === "item.started" ? "Iniciou" : "Terminou";
+    const labels = {
+      command_execution: "comando local",
+      file_change: "alteração de arquivo",
+      web_search: "busca na web",
+      mcp_tool_call: [item.server, item.tool].filter(Boolean).join(" / ") || "ferramenta conectada",
+    };
+    label = labels[item.type];
+    interfaceTool = item.type === "mcp_tool_call" && /computer.use|browser|playwright/i.test(label);
+    if (item.status === "failed") phase = "Falhou";
+  } else if (step?.step_type === "tool" && ["ACTIVE", "DONE"].includes(step.state)) {
+    phase = step.state === "ACTIVE" ? "Iniciou" : "Terminou";
+    label = step.tool_name || "ferramenta";
+    interfaceTool = /computer.use|browser|playwright/i.test(label);
+    if (step.tool_info?.error) phase = "Falhou";
+  }
+  if (label) {
+    const entry = phase + " · " + label.slice(0, 100);
+    if (job.activity.at(-1)?.text !== entry) addActivity(job, entry);
+  }
+  if (interfaceTool && !job.monitorDismissed && (!monitor || monitor.done)) setMonitor(job);
+}
+
 
 function save() {
   bridge("save", { chats: chats.filter((chat) => chat.messages.length) });
@@ -163,7 +232,10 @@ function send() {
   chat.messages.push({ role: "user", text: prompt });
   const response = { role: "agent", text: "Aguardando resposta…" };
   chat.messages.push(response);
-  jobs.set(chat.id, { chat, tool: chat.tool, action: "run", lines: [], response, output: "", final: false });
+  const job = { chat, tool: chat.tool, action: "run", lines: [], response, output: "", final: false, activity: [] };
+  jobs.set(chat.id, job);
+  addActivity(job, "Pedido enviado");
+  if (isAppTask(prompt)) setMonitor(job);
   $("prompt").value = "";
   save();
   render();
@@ -176,6 +248,7 @@ function send() {
 function handleChat(job, event) {
   const { chat, response } = job;
   const previousSession = chat.session;
+  recordAction(job, event);
   if (job.tool === "codex") {
     if (event.type === "thread.started" && event.thread_id) chat.session = event.thread_id;
     if (event.type === "item.completed" && event.item?.type === "agent_message") {
@@ -214,6 +287,7 @@ function handleChat(job, event) {
   if (job.output) response.text = job.output;
   if (chat.session !== previousSession || job.final) save();
   if (active === chat) renderMessages();
+  if (monitor === job) renderMonitor();
 }
 
 function parseLine(line) {
@@ -252,6 +326,8 @@ function finish(job, event) {
   } else {
     response.text = job.output || "A execução terminou sem uma mensagem de texto.";
   }
+  job.done = true;
+  addActivity(job, response.role === "error" ? "Execução encerrada com aviso" : "Resposta concluída");
   save();
   render();
   if ($("usagePanel").open) renderLocalUsage();
@@ -271,6 +347,13 @@ window.receive = (event) => {
     active.path = event.path;
     render();
     $("prompt").focus();
+    return;
+  }
+  if (event.kind === "compact") {
+    compact = event.enabled;
+    document.body.classList.toggle("compact", compact);
+    $("monitor").hidden = !compact;
+    renderMonitor();
     return;
   }
   if (event.kind === "notice") {
@@ -322,6 +405,22 @@ $("prompt").onkeydown = (event) => {
 $("stop").onclick = () => {
   const job = activeJob();
   if (job) { job.stopped = true; bridge("stop", { id: active.id }); }
+};
+$("compactOpen").onclick = () => {
+  const job = activeJob();
+  if (job) monitor = job;
+  bridge("compact", { enabled: true });
+};
+$("compactClose").onclick = () => {
+  if (monitor) monitor.monitorDismissed = true;
+  monitor = null;
+  bridge("compact", { enabled: false });
+};
+$("monitorStop").onclick = () => {
+  if (monitor && !monitor.done) {
+    monitor.stopped = true;
+    bridge("stop", { id: monitor.chat.id });
+  }
 };
 $("usage").onclick = () => { $("usagePanel").showModal(); showQuotas(); };
 $("closeUsage").onclick = () => $("usagePanel").close();

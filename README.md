@@ -23,3 +23,7 @@ A compilação requer `latexmk` e pdfLaTeX. Projetos LaTeX com bibliografia e ar
 Baixe o ZIP da seção Releases, descompacte e abra **Instalar Mesa de Agentes.app**. O instalador instala as CLIs oficiais ausentes, copia o aplicativo para a pasta **Aplicativos** da sua conta, adiciona atalhos na Mesa e no Dock e abre o navegador para os logins ainda necessários. Para o editor, instale [MacTeX](https://tug.org/mactex/) se ainda não tiver uma distribuição TeX.
 
 O pacote tem assinatura ad hoc e não foi notarizado pela Apple. O macOS pode pedir autorização para abrir o instalador baixado. As contas ChatGPT e Google são autenticadas nos respectivos fluxos oficiais, no navegador.
+
+## Acompanhar ações em outro app
+
+Pedidos como “abra o Safari” ou “acesse o Overleaf” acionam o modo compacto quando identificados. A janela flutuante mostra o andamento e os eventos de ferramentas que a CLI informa. Também é possível acionar o modo pelo botão **Compactar**, interromper a execução ou restaurar a área de trabalho com **Expandir**. O modo compacto não instala ferramentas de navegação ou controle de apps. Essas ações dependem das ferramentas disponíveis no agente.

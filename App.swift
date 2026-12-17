@@ -16,6 +16,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     private let pdfView = PDFView()
     private let pdfTitle = NSTextField(labelWithString: "PDF")
     private var pdfPane: NSSplitViewItem?
+    private var compactRestore: (frame: NSRect, minimumSize: NSSize, pdfVisible: Bool, pdfDivider: CGFloat)?
     private var displayedPDF: URL?
     private var pdfURL: URL?
     private lazy var buildFolder = files.temporaryDirectory.appendingPathComponent("mesa-latex-" + UUID().uuidString)
@@ -130,6 +131,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             if let url = documentURL { readDocument(url) }
         case "saveTex", "compileTex":
             if let content = data["content"] as? String { saveDocument(content, compile: action == "compileTex") }
+        case "compact":
+            setCompact(data["enabled"] as? Bool == true)
         case "showPDF":
             if let url = pdfURL ?? documentURL?.deletingPathExtension().appendingPathExtension("pdf") { showPDF(url) }
         case "stop":
@@ -312,6 +315,39 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         window.minSize = NSSize(width: 660, height: 520)
     }
 
+    private func setCompact(_ enabled: Bool) {
+        if enabled {
+            guard compactRestore == nil, !window.styleMask.contains(.fullScreen) else {
+                emit(["kind": "compact", "enabled": compactRestore != nil])
+                return
+            }
+            let pdfVisible = pdfPane?.isCollapsed == false
+            let divider = workspace.splitView.arrangedSubviews.first?.frame.width ?? 0
+            compactRestore = (window.frame, window.minSize, pdfVisible, divider)
+            pdfPane?.isCollapsed = true
+            workspace.splitViewItems[0].minimumThickness = 300
+            window.minSize = NSSize(width: 320, height: 240)
+            window.level = .floating
+            let screen = window.screen?.visibleFrame ?? window.frame
+            let width = min(396, screen.width)
+            let height = min(350, screen.height)
+            window.setFrame(NSRect(x: screen.maxX - width - 12, y: screen.maxY - height - 12,
+                                   width: width, height: height), display: true)
+        } else if let restore = compactRestore {
+            compactRestore = nil
+            window.level = .normal
+            workspace.splitViewItems[0].minimumThickness = 540
+            window.minSize = restore.minimumSize
+            window.setFrame(restore.frame, display: true)
+            if restore.pdfVisible {
+                pdfPane?.isCollapsed = false
+                workspace.view.layoutSubtreeIfNeeded()
+                workspace.splitView.setPosition(restore.pdfDivider, ofDividerAt: 0)
+            }
+        }
+        emit(["kind": "compact", "enabled": compactRestore != nil])
+    }
+
     private func showPDF(_ url: URL) {
         guard let document = PDFDocument(url: url), document.pageCount > 0 else {
             documentStatus("PDF indisponível. Compile o documento primeiro.")
@@ -422,7 +458,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
                     self.emit(["kind": "texDone", "code": status])
                     if status == 0 {
                         self.pdfURL = pdf
-                        self.showPDF(pdf)
+                        if self.compactRestore == nil { self.showPDF(pdf) }
                     }
                 } else {
                     self.emit(["kind": "done", "id": id, "code": process.terminationStatus])

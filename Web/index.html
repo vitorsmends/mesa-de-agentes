@@ -21,7 +21,7 @@
 <main>
   <header>
     <div><h1 id="title">Nova conversa</h1><div id="folderName">Nenhuma pasta selecionada</div></div>
-    <button id="folder">Escolher pasta…</button>
+    <div class="workspaceButtons"><button id="compactOpen" title="Abrir o modo compacto">Compactar</button><button id="folder">Escolher pasta…</button></div>
   </header>
   <div class="settings">
     <label>Agente <select id="tool"><option value="codex">Codex</option><option value="agy">Antigravity</option></select></label>
@@ -35,6 +35,12 @@
     <div class="actions"><span>⌘ Return para enviar</span><button id="stop" type="button" hidden>Interromper</button><button id="send" class="primary">Enviar ↑</button></div>
   </form>
 </main>
+<section id="monitor" hidden aria-label="Acompanhamento da execução">
+  <div class="monitorHeader"><div><h2>Acompanhamento</h2><div id="monitorStatus" role="status"></div></div><button id="compactClose">Expandir</button></div>
+  <ol id="activity" aria-label="Atividade recente"></ol>
+  <div id="monitorResponse"></div>
+  <div class="monitorFooter"><button id="monitorStop" hidden>Interromper</button></div>
+</section>
 <section id="editor" hidden aria-label="Editor LaTeX">
   <header><div><h2>LaTeX</h2><div id="texName">Nenhum documento</div></div><button id="hideEditor" aria-label="Fechar editor">×</button></header>
   <div class="texTools">
