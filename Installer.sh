@@ -6,25 +6,11 @@ dest="$HOME/Applications/Mesa de Agentes.app"
 desktop="$HOME/Desktop/Mesa de Agentes.app"
 log="$HOME/Library/Logs/Mesa de Agentes - Instalacao.log"
 mkdir -p "$(dirname "$log")"
+exec 3>&1
 exec >>"$log" 2>&1
 
-dialog() {
-    /usr/bin/osascript - "$1" <<'APPLESCRIPT'
-on run argv
-    display dialog (item 1 of argv) with title "Mesa de Agentes" buttons {"OK"} default button "OK"
-end run
-APPLESCRIPT
-}
-failed() {
-    local status="$?"
-    dialog "A instalação não terminou. Veja o registro em Biblioteca/Logs/Mesa de Agentes - Instalacao.log e abra o instalador novamente."
-    exit "$status"
-}
-if ! /usr/bin/osascript <<'APPLESCRIPT'
-display dialog "Instalar a Mesa de Agentes e adicionar atalhos na Mesa e no Dock? O instalador baixa as CLIs oficiais do Codex e do Antigravity quando necessário. Os dois agentes executam com permissão total." with title "Instalar Mesa de Agentes" buttons {"Cancelar", "Instalar"} default button "Instalar" cancel button "Cancelar"
-APPLESCRIPT
-then exit 0; fi
-trap failed ERR
+stage() { printf 'MESA_STAGE\t%s\t%s\n' "$1" "$2" >&3; }
+trap 'printf "Falha na linha %s do instalador.\n" "$LINENO" >&2' ERR
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -37,11 +23,15 @@ install_cli() {
         command -v "$cli" >/dev/null
     fi
 }
+stage 1 "Verificando e instalando o Codex…"
 install_cli codex https://chatgpt.com/codex/install.sh /bin/sh
+stage 2 "Verificando e instalando o Antigravity…"
 install_cli agy https://antigravity.google/cli/install.sh /bin/bash --skip-path --skip-aliases
 
+stage 3 "Copiando a Mesa de Agentes para Aplicativos…"
 mkdir -p "$HOME/Applications" "$HOME/Desktop"
 /usr/bin/ditto "$resources/Mesa de Agentes.app" "$dest"
+stage 4 "Criando os atalhos na Mesa e no Dock…"
 if [[ ! -e "$desktop" && ! -L "$desktop" ]]; then
     /bin/ln -s "$dest" "$desktop"
 fi
@@ -68,7 +58,7 @@ for cli in codex agy; do
         if agy login --status; then continue; fi
         name="Google"
     fi
-    dialog "Na próxima etapa, entre na sua conta $name pelo navegador. A Mesa de Agentes será aberta depois da configuração."
-    "$cli" login </dev/null || true
+    stage 5 "Aguardando login em $name. Conclua a etapa no navegador."
+    if ! "$cli" login </dev/null; then printf 'MESA_LOGIN_PENDING\n' >&3; fi
 done
-/usr/bin/open -a "$dest"
+stage 6 "Instalação concluída."

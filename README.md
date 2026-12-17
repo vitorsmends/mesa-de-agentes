@@ -20,7 +20,7 @@ A compilação requer `latexmk` e pdfLaTeX. Projetos LaTeX com bibliografia e ar
 
 ## Instalação pelo Finder
 
-Baixe o ZIP da seção Releases, descompacte e abra **Instalar Mesa de Agentes.app**. O instalador instala as CLIs oficiais ausentes, copia o aplicativo para a pasta **Aplicativos** da sua conta, adiciona atalhos na Mesa e no Dock e abre o navegador para os logins ainda necessários. Para o editor, instale [MacTeX](https://tug.org/mactex/) se ainda não tiver uma distribuição TeX.
+Baixe o ZIP da seção Releases, descompacte, abra **Instalar Mesa de Agentes.app** e clique em **Instalar**. A janela mostra cada etapa e permite abrir o registro se houver erro. O instalador instala as CLIs oficiais ausentes, copia o aplicativo para a pasta **Aplicativos** da sua conta, adiciona atalhos na Mesa e no Dock e abre o navegador para os logins ainda necessários. Para o editor, instale [MacTeX](https://tug.org/mactex/) se ainda não tiver uma distribuição TeX.
 
 O pacote tem assinatura ad hoc e não foi notarizado pela Apple. O macOS pode pedir autorização para abrir o instalador baixado. As contas ChatGPT e Google são autenticadas nos respectivos fluxos oficiais, no navegador.
 

@@ -19,8 +19,8 @@ cat > "$installer/Contents/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>Instalar</string>
 <key>CFBundleIconFile</key><string>Mesa</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>5</string>
-<key>CFBundleShortVersionString</key><string>1.0.4</string>
+<key>CFBundleVersion</key><string>6</string>
+<key>CFBundleShortVersionString</key><string>1.0.5</string>
 <key>LSMinimumSystemVersion</key><string>13.3</string>
 </dict></plist>
 PLIST
