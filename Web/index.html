@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Mesa de Agentes</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<aside>
+  <div class="brand"><span class="mark" aria-hidden="true">✦</span> Mesa de Agentes</div>
+  <button id="new" class="primary">＋ Nova conversa</button>
+  <button id="profile" class="profile">Escolher perfil</button>
+  <div class="section">Conversas neste Mac</div>
+  <nav id="chats" aria-label="Conversas"></nav>
+  <button id="latex" class="usage">Editor LaTeX</button>
+  <button id="usage" class="usage">◷ Uso e limites</button>
+</aside>
+<main>
+  <header>
+    <div><h1 id="title">Nova conversa</h1><div id="folderName">Nenhuma pasta selecionada</div></div>
+    <button id="folder">Escolher pasta…</button>
+  </header>
+  <div class="settings">
+    <label>Agente <select id="tool"><option value="codex">Codex</option><option value="agy">Antigravity</option></select></label>
+    <label>Modelo <input id="model" list="models" placeholder="Padrão da conta" autocomplete="off"><datalist id="models"></datalist></label>
+    <span class="permission" title="Os agentes podem editar arquivos e executar comandos sem pedir confirmação.">Permissão total</span>
+  </div>
+  <div id="messages" aria-live="polite"></div>
+  <div id="notice" role="status"></div>
+  <form id="composer">
+    <textarea id="prompt" rows="3" placeholder="O que você quer fazer nesta pasta?" aria-label="Mensagem"></textarea>
+    <div class="actions"><span>⌘ Return para enviar</span><button id="stop" type="button" hidden>Interromper</button><button id="send" class="primary">Enviar ↑</button></div>
+  </form>
+</main>
+<section id="editor" hidden aria-label="Editor LaTeX">
+  <header><div><h2>LaTeX</h2><div id="texName">Nenhum documento</div></div><button id="hideEditor" aria-label="Fechar editor">×</button></header>
+  <div class="texTools">
+    <button id="openTex">Abrir .tex</button>
+    <button id="saveTex" disabled>Salvar</button>
+    <button id="reloadTex" disabled>Recarregar</button>
+    <button id="compileTex" class="primary" disabled>Compilar</button>
+    <button id="showPDF" disabled>Ver PDF</button>
+  </div>
+  <textarea id="source" aria-label="Código LaTeX" spellcheck="false" wrap="off" disabled></textarea>
+  <div id="texStatus" role="status"></div>
+  <details><summary>Log da compilação</summary><pre id="texLog"></pre></details>
+</section>
+<dialog id="usagePanel">
+  <div class="dialoghead"><h2>Uso e limites</h2><button id="closeUsage" aria-label="Fechar">×</button></div>
+  <div class="quota"><h3>Codex</h3><div id="codexUsage"></div></div>
+  <div class="quota"><h3>Antigravity</h3><pre id="agyUsage"></pre></div>
+  <div class="quota"><h3 id="localTitle">Tokens por perfil</h3><div id="localUsage"></div></div>
+  <button id="refresh">Atualizar cotas</button>
+</dialog>
+<dialog id="profiles">
+  <h2>Quem vai usar?</h2>
+  <p>Escolha o perfil para abrir seu histórico neste Mac.</p>
+  <div class="choices"><button data-profile="Mendes">Mendes</button><button data-profile="Bianca">Bianca</button></div>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,32 @@
+name: Publicar instalador macOS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar e empacotar
+        env:
+          MESA_UNIVERSAL: 1
+        run: |
+          bash ./build.sh
+          bash ./package.sh
+      - name: Publicar a versão 1.0.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            echo "A versão v1.0.0 já está publicada."
+          else
+            gh release create v1.0.0 Mesa-de-Agentes-macOS.zip --target "$GITHUB_SHA" \
+              --title 'Mesa de Agentes 1.0.0' \
+              --notes 'Baixe e descompacte o ZIP. Abra Instalar Mesa de Agentes.app. O pacote é assinado ad hoc e não foi notarizado pela Apple. A compilação LaTeX requer uma distribuição TeX.'
+          fi
