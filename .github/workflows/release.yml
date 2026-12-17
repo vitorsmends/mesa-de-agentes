@@ -19,14 +19,14 @@ jobs:
         run: |
           bash ./build.sh
           bash ./package.sh
-      - name: Publicar a versão 1.0.1
+      - name: Publicar a versão 1.0.2
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v1.0.1 >/dev/null 2>&1; then
-            echo "A versão v1.0.1 já está publicada."
+          if gh release view v1.0.2 >/dev/null 2>&1; then
+            echo "A versão v1.0.2 já está publicada."
           else
-            gh release create v1.0.1 Mesa-de-Agentes-macOS.zip --target "$GITHUB_SHA" \
-              --title 'Mesa de Agentes 1.0.1' \
+            gh release create v1.0.2 Mesa-de-Agentes-macOS.zip --target "$GITHUB_SHA" \
+              --title 'Mesa de Agentes 1.0.2' \
               --notes 'Baixe e descompacte o ZIP. Abra Instalar Mesa de Agentes.app. O pacote é assinado ad hoc e não foi notarizado pela Apple. A compilação LaTeX requer uma distribuição TeX.'
           fi

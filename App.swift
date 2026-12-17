@@ -263,6 +263,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     private func makePDFPane() -> NSSplitViewItem {
         let controller = NSViewController()
         let panel = NSView()
+        panel.appearance = NSAppearance(named: .aqua)
         controller.view = panel
 
         pdfView.autoScales = true
@@ -271,9 +272,17 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         pdfTitle.lineBreakMode = .byTruncatingMiddle
         pdfTitle.font = .systemFont(ofSize: 12, weight: .semibold)
         pdfTitle.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let zoomOut = NSButton(title: "−", target: pdfView, action: #selector(PDFView.zoomOut(_:)))
+        zoomOut.setAccessibilityLabel("Diminuir zoom")
+        let zoomIn = NSButton(title: "+", target: pdfView, action: #selector(PDFView.zoomIn(_:)))
+        zoomIn.setAccessibilityLabel("Aumentar zoom")
         let close = NSButton(title: "Ocultar", target: self, action: #selector(hidePDF))
-        close.bezelStyle = .rounded
-        let header = NSStackView(views: [pdfTitle, close])
+        for button in [zoomOut, zoomIn, close] {
+            button.bezelStyle = .rounded
+            button.setContentHuggingPriority(.required, for: .horizontal)
+            button.setContentCompressionResistancePriority(.required, for: .horizontal)
+        }
+        let header = NSStackView(views: [pdfTitle, zoomOut, zoomIn, close])
         header.orientation = .horizontal
         header.distribution = .fill
         header.spacing = 8
@@ -310,11 +319,13 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             : 0
         displayedPDF = url
         pdfView.document = document
-        if let page = document.page(at: min(oldPage, document.pageCount - 1)) { pdfView.go(to: page) }
         pdfTitle.stringValue = url.lastPathComponent
 
         // Recompilation updates the existing pane without resizing it.
-        if let pdfPane, !pdfPane.isCollapsed { return }
+        if let pdfPane, !pdfPane.isCollapsed {
+            revealPage(oldPage, in: document)
+            return
+        }
         let bounds = window.screen?.visibleFrame ?? window.frame
         window.minSize = NSSize(width: 825, height: 520)
         if window.frame.width < min(1230, bounds.width) {
@@ -333,6 +344,19 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         workspace.view.layoutSubtreeIfNeeded()
         let width = workspace.splitView.bounds.width
         workspace.splitView.setPosition(width - max(270, width * 0.34), ofDividerAt: 0)
+        workspace.view.layoutSubtreeIfNeeded()
+        revealPage(oldPage, in: document)
+    }
+
+    private func revealPage(_ index: Int, in document: PDFDocument) {
+        guard let page = document.page(at: min(index, document.pageCount - 1)) else { return }
+        let bounds = page.bounds(for: pdfView.displayBox)
+        pdfView.go(to: PDFDestination(page: page, at: NSPoint(x: bounds.minX, y: bounds.maxY)))
+        // PDFKit's default first-page layout is deferred until the pane is visible.
+        DispatchQueue.main.async {
+            guard self.pdfView.document === document else { return }
+            self.pdfView.go(to: PDFDestination(page: page, at: NSPoint(x: bounds.minX, y: bounds.maxY)))
+        }
     }
 
     private func start(id: String, binary: URL, args: [String], input: String?, directory: URL, rpc: Bool, timeout: Bool, pdf: URL? = nil) {
